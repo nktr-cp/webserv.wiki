@@ -27,7 +27,7 @@ dirlst ::= 'dirlst' ('on' | 'off')
 
 methods ::= 'methods' '{GET, POST, DELETE}'
 
-extension ::= 'extension' 'EXTENSION'
+extension ::= 'extension' ('EXTENSION')+
 
 return ::= 'return' 'STATUSCODE' 'URL'
 ```
