@@ -7,8 +7,6 @@ configfile ::= (server)+
 
 server ::= '{' (location | port | host | servername | error | maxbody)+ '}'
 
-location ::= 'URI' '{' (root | autoindex | methods | index | return | alias | maxbody)+ '}'
-
 location ::= 'URI' '{' (methods | return | root | dirlst | index | extension)+ '}'
 
 listen ::= 'listen' 'PORTNUMBER'
