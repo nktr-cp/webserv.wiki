@@ -5,9 +5,9 @@ Visit [here](https://rr.red-dove.com/ui) to generate diagram
 ```
 configfile ::= (server)+
 
-server ::= '{' (location | port | host | servername | error | maxbody)+ '}'
+server ::= '{' ((location | port | host | servername | error | maxbody)';')+ '}'
 
-location ::= 'URI' '{' (methods | return | root | dirlst | index | extension)+ '}'
+location ::= 'URI' '{' ((methods | return | root | dirlst | index | extension)';')+ '}'
 
 listen ::= 'listen' 'PORTNUMBER'
 
