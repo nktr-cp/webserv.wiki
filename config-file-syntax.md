@@ -5,29 +5,31 @@ Visit [here](https://rr.red-dove.com/ui) to generate diagram
 ```
 configfile ::= (server)+
 
-server ::= '{' ((location | port | host | servername | error | maxbody)';')+ '}'
+server ::= '{' ((errorpage | maxbody | host | portnumber | servername)';')+ '}'
 
-location ::= 'URI' '{' ((methods | return | root | dirlst | index | extension)';')+ '}'
+location ::= 'PATH' '{' ((methods | rootdir | autoindex | index | extensions | uploadpath | redirect)';')+ '}'
 
-listen ::= 'listen' 'PORTNUMBER'
-
-root ::= 'root' 'DIRNAME'
-
-host ::= 'host' 'ADDRRESS'
-
-servername ::= 'servername' 'NAME'
-
-error ::= 'error' 'ERRORNUM' 'ERRORPAGE'
+errorpage ::= 'errorpage' 'ERRORNUM' 'ERRORPAGE'
 
 maxbody ::= 'maxbody' 'MAXBODYSIZE'
 
-index ::= 'index' 'INDEXHTML'
+host ::= host 'IPADDRESS'
 
-dirlst ::= 'dirlst' ('on' | 'off')
+portnumber ::= 'listen' 'PORTNUMBER'
+
+servername ::= 'servername' 'NAME'
 
 methods ::= 'methods' '{GET, POST, DELETE}'
 
-extension ::= 'extension' ('EXTENSION')+
+rootdir ::= 'root' 'DIRNAME'
 
-return ::= 'return' 'STATUSCODE' 'URL'
+autoindex ::= 'autoindex' ('on' | 'off')
+
+index ::= 'index' 'FILENAME'
+
+extensions ::= 'extension' ('EXTENSION')+
+
+uploadpath ::= 'uploadpath' 'PATH'
+
+redirect ::= 'redirect' 'PATH'
 ```
