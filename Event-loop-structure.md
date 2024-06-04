@@ -1,3 +1,58 @@
+```
+while true {
+	while no event {
+		FD_ZERO(writefdset)
+
+		for fd in monitoringfd {
+			FD_SET(fd, writefdset)
+		}
+
+		if event detected (select/poll/kqueue)
+			break
+		/*event detection might fail*/
+	}
+
+	for fd in monitoringfd {
+		if FD_ISSET(fd, writefdset) {
+			result = request(socket[fd])
+
+			if result == success
+				monitoringfd.erase(fd)
+			else
+				/* eliminate fd (FD_CLR)*/
+			
+			break
+		}
+	}
+
+	for sock in sockets {
+		if FD_ISSET(sock, readingfdset) {
+			result = receive(sock)
+
+			if result == success {
+				sock.process_request()
+				monitoringfd.add(sock)
+			}
+			else
+				/* eliminate socket (FD_CLR)*/
+			
+			break
+		}
+	}
+
+	for serv in servers {
+		if FD_ISSET(serv.fd, readingfdset) {
+			socket = accept(serv)
+
+			if socket == success {
+				FD_SET(socket, originalreadingfdset)
+				sockets.add(socket)
+			}
+		}
+	}
+}
+```
+
 https://github.com/cclaude42/webserv/blob/master/srcs/server/Cluster.cpp#L60
 ```cpp
 int			n = 0;
