@@ -235,3 +235,187 @@ while (1) {
 	}
 }
 ```
+
+https://github.com/42-Workmap/webserv/blob/master/srcs/Webserv.cpp#L92
+```cpp
+int new_events;
+struct kevent* curr_event;
+while (1)
+{
+	new_events = kevent(m_kq, &m_change_list[0], m_change_list.size(), m_return_events, 1024, NULL);
+	if (new_events == -1)
+	{
+		error_handling("kevent() error\n");
+	}
+
+	m_change_list.clear();
+	for (int i = 0; i < new_events; i++)
+	{
+		curr_event = &m_return_events[i];
+		if (curr_event->flags & EV_ERROR)
+		{
+			std::cout << "error socket deleted" << std::endl;
+			deleteFdPool(m_fd_pool[curr_event->ident]);
+		}
+		else if (curr_event->filter == EVFILT_READ)
+		{
+			if (m_fd_pool[curr_event->ident]->getFdType() == FD_SERVER)
+			{
+				int serv_fd = m_fd_pool[curr_event->ident]->getFd();
+				int clnt_sock;
+
+				if ((clnt_sock = accept(serv_fd, NULL, NULL)) == -1)
+				{
+					std::cerr << "accept() error " << std::endl;
+					continue ;
+				}
+				fcntl(clnt_sock, F_SETFL, O_NONBLOCK);
+				struct timeval tv;
+				tv.tv_sec = 60;
+				tv.tv_usec = 0;
+				if (setsockopt(clnt_sock, SOL_SOCKET, SO_RCVTIMEO, (struct timeval*)&tv, sizeof(struct timeval)) < 0)
+				{
+					std::cerr << "setsockop() recv_timeout error" << std::endl;
+					continue ;
+				}
+				if (setsockopt(clnt_sock, SOL_SOCKET, SO_SNDTIMEO, (struct timeval*)&tv, sizeof(struct timeval)) < 0)
+				{
+					std::cerr << "setsockop() send_timeout error" << std::endl;
+					continue ;
+				}
+				change_events(m_change_list, clnt_sock, EVFILT_READ, EV_ADD | EV_ENABLE, 0, 0, NULL);
+				change_events(m_change_list, clnt_sock, EVFILT_WRITE, EV_ADD | EV_ENABLE, 0, 0, NULL);
+
+				Client *clnt = new Client((dynamic_cast<Server *>(m_fd_pool[serv_fd])), clnt_sock);
+				m_fd_pool[clnt_sock] = clnt;
+
+			}
+			else if (m_fd_pool[curr_event->ident]->getFdType() == FD_CLIENT)
+			{
+				Client *clnt = dynamic_cast<Client *>(m_fd_pool[curr_event->ident]);
+				clnt->setLastTime(call_time());
+				char buf[BUFSIZE];
+				int n = 1;
+				memset(buf, 0, BUFSIZE);
+				if ((n = recv(curr_event->ident, buf, BUFSIZE-1, 0)) == -1)
+				{
+					deleteFdPool(m_fd_pool[curr_event->ident]);
+					continue ;
+				}
+				if (n == 0)
+				{
+					deleteFdPool(m_fd_pool[curr_event->ident]);
+				}
+				else if (n > 0)
+				{
+					buf[n] = '\0';
+					clnt->appendOrigin(buf);
+					if(clnt->getCStatus() == REQUEST_RECEIVING && clnt->parseRequest())
+					{
+						clnt->setCStatus(MAKE_RESPONSE);
+						clnt->makeResponse();
+					}
+				}
+			}
+			else if (m_fd_pool[curr_event->ident]->getFdType() == FD_RESOURCE)
+			{
+				Resource *rsc = dynamic_cast<Resource *>(m_fd_pool[curr_event->ident]);
+				e_rsc_status ret = rsc->isReady();
+				if (ret == READY)
+				{
+					char buff[BUFSIZE];
+					unsigned long n = 0;
+					memset(buff, 0, BUFSIZE);
+					if ((n = read(curr_event->ident, buff, BUFSIZE-1)) < 0)
+					{
+						std::cerr << ("read() error in Resources") << std::endl;
+						continue ;
+					}
+					buff[n] = '\0';
+					rsc->getRawData() += buff;
+					if (n < BUFSIZE-1)
+					{
+						rsc->getClient()->setCStatus(FILE_READ_DONE);
+						rsc->getClient()->makeResponse();
+						deleteFdPool(m_fd_pool[curr_event->ident]);
+					}
+				}
+				else if (ret == CGI_CRASH)
+				{
+					rsc->getClient()->getResponse().makeErrorResponse(500);
+					deleteFdPool(rsc);
+				}					
+			}
+		}
+		else if (curr_event->filter == EVFILT_WRITE)
+		{
+			if (m_fd_pool[curr_event->ident]->getFdType() == FD_CLIENT)
+			{
+				Client* clnt = dynamic_cast<Client *>(m_fd_pool[curr_event->ident]);
+				if (call_time() - clnt->getLastTime() > m_timeout)
+				{
+					if (clnt->getCStatus() == REQUEST_RECEIVING)
+					{
+						deleteFdPool(clnt);
+						break;
+					}
+					else
+					{
+						clnt->getResponse().makeErrorResponse(408);
+						clnt->getResponse().setDisconnect(true);
+					}
+				}
+				if (clnt->getCStatus() == MAKE_RESPONSE_DONE)
+				{ 
+					size_t n;
+
+					Response &rsp = clnt->getResponse();
+					n = write(curr_event->ident, rsp.getMessage().c_str(), rsp.getMessage().length());
+					if (n < 0)
+					{
+						std::cerr << "client write() error" << std::endl;
+						continue ;
+					}
+					if (n < rsp.getMessage().length())
+					{
+						rsp.getMessage().erase(0, n);
+					}
+					else
+					{
+						if (rsp.getDisconnect())
+							deleteFdPool(clnt);
+						else
+						{
+							clnt->setCStatus(REQUEST_RECEIVING);
+							clnt->initRequestandResponse();
+						}
+					}
+				}
+			}
+			else if (m_fd_pool[curr_event->ident]->getFdType() == FD_RESOURCE)
+			{
+				Resource* res = dynamic_cast<Resource *>(m_fd_pool[curr_event->ident]);
+				size_t n = 0;
+				
+				n = write(curr_event->ident, res->getRawData().c_str(), (res->getRawData().length()));
+				if (n < 0)
+				{
+					std::cerr << "resource write error" << std::endl;
+					continue ;
+				}
+				if (n < res->getRawData().length())
+				{
+					res->getRawData().erase(0,n);
+				}
+				else
+				{
+					res->getClient()->setCStatus(FILE_WRITE_DONE);
+					res->getClient()->makeResponse();
+					deleteFdPool(res);
+				}
+			}
+		}
+	}
+	usleep(5);
+}
+```
