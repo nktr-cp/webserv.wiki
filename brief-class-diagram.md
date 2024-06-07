@@ -55,11 +55,27 @@ classDiagram
         -path: str
         -methods: list[str]
         -handler: function
+        -location: Location
         +handle(request: Request) : Response
     }
+    Route o-- Location : contains
+
+    class Location {
+        -path: str
+        -root: str
+        -default_file: str
+        -cgi_handler: CGIHandler
+        +getPath() : str
+        +getRoot() : str
+        +getDefaultFile() : str
+        +getCGIHandler() : CGIHandler
+    }
+    Location o-- CGIHandler : uses
 
     class CGIHandler {
         -script_path: str
+        -path_translated: str
+        -location: str
         +execute(request: Request) : Response
     }
 
