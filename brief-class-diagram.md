@@ -64,20 +64,18 @@ classDiagram
         -path: str
         -root: str
         -default_file: str
-        -cgi_handler: CGIHandler
         +getPath() : str
         +getRoot() : str
         +getDefaultFile() : str
-        +getCGIHandler() : CGIHandler
     }
-    Location o-- CGIHandler : uses
 
     class CGIHandler {
         -script_path: str
         -path_translated: str
-        -location: str
+        -location: Location
         +execute(request: Request) : Response
     }
+    CGIHandler o-- Location : uses
 
     class Logger {
         -log_file: str
