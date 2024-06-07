@@ -82,6 +82,7 @@ classDiagram
         -log_file: str
         +log(message: str)
     }
+```
 
 SequenceDiagram
 ```mermaid
@@ -97,3 +98,4 @@ sequenceDiagram
     CGIHandler-->>-Route: return Response
     Route-->>-Server: return Response
     Server-->>-Client: sendResponse(response)
+```
