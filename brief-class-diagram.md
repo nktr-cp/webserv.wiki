@@ -1,3 +1,4 @@
+ClassDiagram
 ```mermaid
 classDiagram
     class Server {
@@ -81,3 +82,18 @@ classDiagram
         -log_file: str
         +log(message: str)
     }
+
+SequenceDiagram
+```mermaid
+sequenceDiagram
+    Client->>+Server: sendRequest()
+    Server->>+Router: findRoute(request.path)
+    Router->>Router: locate Route object
+    Router-->>-Server: return Route
+    Server->>+Route: handle(request)
+    Route->>+CGIHandler: execute(request)
+    CGIHandler->>+Location: getPath(), getRoot(), getDefaultFile()
+    Location-->>-CGIHandler: return path, root, defaultFile
+    CGIHandler-->>-Route: return Response
+    Route-->>-Server: return Response
+    Server-->>-Client: sendResponse(response)
