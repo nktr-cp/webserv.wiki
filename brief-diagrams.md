@@ -6,6 +6,7 @@ classDiagram
         -clients: list[Client]
         -router: Router
         -cache: Cache
+        -io_manager: IOManager
         +start()
         +stop()
         +acceptClient()
@@ -15,6 +16,7 @@ classDiagram
     Server o-- Client : manages
     Server o-- Router : uses
     Server o-- Cache : uses
+    Server o-- IOManager : uses
 
     class Client {
         -socket: int
@@ -90,6 +92,14 @@ classDiagram
         -log_file: str
         +log(message: str)
     }
+
+    class IOManager {
+        -file_descriptors: list[int]
+        +monitor()
+        +addDescriptor(fd: int)
+        +removeDescriptor(fd: int)
+    }
+
 
 ```
 
