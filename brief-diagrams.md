@@ -5,6 +5,7 @@ classDiagram
         -config: Config
         -clients: list[Client]
         -router: Router
+        -cache: Cache
         +start()
         +stop()
         +acceptClient()
@@ -13,6 +14,7 @@ classDiagram
     Server o-- Config : uses
     Server o-- Client : manages
     Server o-- Router : uses
+    Server o-- Cache : uses
 
     class Client {
         -socket: int
@@ -78,10 +80,17 @@ classDiagram
     }
     CGIHandler o-- Location : uses
 
+    class Cache {
+        -cache_data: dict
+        +get(key: str) : Response
+        +set(key: str, response: Response)
+    }
+
     class Logger {
         -log_file: str
         +log(message: str)
     }
+
 ```
 
 SequenceDiagram
