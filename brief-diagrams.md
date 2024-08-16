@@ -12,7 +12,6 @@ classDiagram
         -vector<string> server_names
         -map locations
         ...
-        +parseConfig(string)
     }
     class Location {
         -string directory
