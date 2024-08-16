@@ -5,13 +5,14 @@ classDiagram
     class Webserv {
         -vector<Server> servers
         +run()
+        +parseConfig(string)
     }
     class Server {
         -int port
         -vector<string> server_names
         -map locations
         ...
-        +parseConfig()
+        +parseConfig(string)
     }
     class Location {
         -string directory
